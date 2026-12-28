@@ -15,11 +15,75 @@ export function TrialBanner({ onPressUpgrade }: TrialBannerProps) {
     isTrialExpired,
     isQuotaExceeded,
     timeRemainingLabel,
+    pendingLifetimeAccessExpiresAtMs,
+    hasTemporaryPaymentAccess,
   } = useLicensing();
 
   // If user is already Pro licensed, keep header completely clean
   if (isLicensed || !isRegistered) {
     return null;
+  }
+
+  if (pendingLifetimeAccessExpiresAtMs !== null) {
+    const isPendingAccessExpired = !hasTemporaryPaymentAccess;
+    const expiresLabel = new Date(pendingLifetimeAccessExpiresAtMs).toLocaleDateString('fil-PH', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const statusMessage = isPendingAccessExpired
+      ? 'Natapos ang 7-araw na pansamantalang access. Naghihintay pa rin ng sagot ng admin.'
+      : `Sinusuri ng admin ang bayad. Magagamit mo ang app hanggang ${expiresLabel}.`;
+
+    return (
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`${statusMessage} Buksan ang detalye ng bayad.`}
+        style={[
+          styles.bannerContainer,
+          isPendingAccessExpired ? styles.bannerExpired : styles.bannerActive,
+        ]}
+        onPress={onPressUpgrade}
+        activeOpacity={0.85}
+      >
+        <View style={styles.leftContent}>
+          <Ionicons
+            name={isPendingAccessExpired ? 'alert-circle-outline' : 'time-outline'}
+            size={18}
+            color={isPendingAccessExpired ? '#DC2626' : '#D97706'}
+          />
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.bannerText,
+              isPendingAccessExpired ? styles.textExpired : styles.textActive,
+            ]}
+          >
+            {statusMessage}
+          </Text>
+        </View>
+        <View
+          style={[
+            styles.badge,
+            isPendingAccessExpired ? styles.badgeExpired : styles.badgeActive,
+          ]}
+        >
+          <Text
+            style={[
+              styles.badgeText,
+              isPendingAccessExpired ? styles.badgeTextExpired : styles.badgeTextActive,
+            ]}
+          >
+            Bayad
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={12}
+            color={isPendingAccessExpired ? '#DC2626' : '#B45309'}
+          />
+        </View>
+      </TouchableOpacity>
+    );
   }
 
   const isExpired = isTrialExpired;
@@ -63,6 +127,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderBottomWidth: 1,
@@ -76,13 +141,17 @@ const styles = StyleSheet.create({
     borderBottomColor: '#FECACA',
   },
   leftContent: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingRight: 8,
   },
   bannerText: {
+    flex: 1,
     fontSize: 13,
     fontWeight: '600',
+    lineHeight: 18,
   },
   textActive: {
     color: '#92400E',

@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1794812885.6058638,
-    "seen": 1794815675.276669,
-    "ast_hash": "9e9eec32d1fa034196ea1f3e4ea4e806",
+    "mtime": 1798276343.068653,
+    "seen": 1798442457.2215593,
+    "ast_hash": "10eebad756e8fc45a4577225841b9249",
     "semantic_hash": ""
   },
   "scripts/reset-project.js": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/app/more.tsx": {
-    "mtime": 1793269846.1163445,
-    "seen": 1793270556.6472988,
-    "ast_hash": "368c4de6fdfe325bec605bf02d128bcf",
+    "mtime": 1798445932.8167565,
+    "seen": 1798445945.7901237,
+    "ast_hash": "431373c38d54ab7348c7f6fe7bd1e584",
     "semantic_hash": ""
   },
   "src/app/products.tsx": {
@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "src/infrastructure/services/LicensingService.ts": {
-    "mtime": 1793581356.2640195,
-    "seen": 1793581732.3338358,
-    "ast_hash": "893156197452876c63b81befe53df7c0",
+    "mtime": 1798447039.485582,
+    "seen": 1798447150.8133986,
+    "ast_hash": "38e311e21bdbcf13a93caa759cee5876",
     "semantic_hash": ""
   },
   "src/presentation/components/GcashQrModal.tsx": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "src/presentation/components/LicensingGate.tsx": {
-    "mtime": 1792672666.6479049,
-    "seen": 1792677665.0422997,
-    "ast_hash": "f8bf76b351c3fbb2462cd197b22f6dbf",
+    "mtime": 1798441941.9594927,
+    "seen": 1798442457.2221715,
+    "ast_hash": "353f3b5d8722979b51c1f8e562de2bb1",
     "semantic_hash": ""
   },
   "src/presentation/components/OnboardingModal.tsx": {
@@ -1218,15 +1218,15 @@
     "semantic_hash": ""
   },
   "src/presentation/components/TrialBanner.tsx": {
-    "mtime": 1792899589.629855,
-    "seen": 1792900197.8809915,
-    "ast_hash": "53b300dbbe7861c9d405ff90958be11a",
+    "mtime": 1798444253.4237132,
+    "seen": 1798444339.2861729,
+    "ast_hash": "30b1d00f50abe854ffe6a4ff5eb94ea8",
     "semantic_hash": ""
   },
   "src/presentation/components/TrialExpiredModal.tsx": {
-    "mtime": 1793269812.5829248,
-    "seen": 1793270556.6475573,
-    "ast_hash": "fb1130337e315fac3741b6089b2ccb2f",
+    "mtime": 1798444200.3747687,
+    "seen": 1798444339.2861829,
+    "ast_hash": "dca91a0a5f62a58d9f4e0c7c934bca6e",
     "semantic_hash": ""
   },
   "src/presentation/components/UnitSelectionModal.tsx": {
@@ -1533,6 +1533,30 @@
     "mtime": 1793581269.5397992,
     "seen": 1793581732.3340917,
     "ast_hash": "214d1bba3e12924a1a5bd4ef705845da",
+    "semantic_hash": ""
+  },
+  "pnpm-workspace.yaml": {
+    "mtime": 1798273564.5735075,
+    "seen": 1798442457.222584,
+    "ast_hash": "93d41106b6fbbae359d0ed66d73e8875",
+    "semantic_hash": ""
+  },
+  "src/presentation/components/FeedbackModal.tsx": {
+    "mtime": 1798447040.4188528,
+    "seen": 1798447150.8134446,
+    "ast_hash": "96a565af2e4294b80b53ae93d0a3f7ae",
+    "semantic_hash": ""
+  },
+  "src/infrastructure/services/FeedbackService.ts": {
+    "mtime": 1798447040.952164,
+    "seen": 1798447150.8133934,
+    "ast_hash": "521e20848e4986e8eccf8e8fa0afa9ae",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261228000000_feedback_submissions.sql": {
+    "mtime": 1798447041.518558,
+    "seen": 1798447150.8135693,
+    "ast_hash": "ec2582f4dfaa97e4cd43c7eb72d8432b",
     "semantic_hash": ""
   }
 }

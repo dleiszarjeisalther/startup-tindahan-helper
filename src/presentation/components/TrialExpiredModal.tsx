@@ -42,14 +42,12 @@ export function TrialExpiredModal({
     proPrice,
     verifyPin,
     submitPaymentProof,
-    checkOnlineApproval,
   } = useLicensing();
 
   const [enteredPin, setEnteredPin] = useState('');
   const [gcashRef, setGcashRef] = useState('');
   const [selectedImage, setSelectedImage] = useState<{ uri: string; base64?: string } | null>(null);
   const [submittingRef, setSubmittingRef] = useState(false);
-  const [checkingApproval, setCheckingApproval] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [qrExpanded, setQrExpanded] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -129,26 +127,6 @@ export function TrialExpiredModal({
       setSelectedImage(null);
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      setErrorMessage(res.message);
-    }
-  };
-
-  const handleCheckApproval = async () => {
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setCheckingApproval(true);
-
-    const res = await checkOnlineApproval();
-    setCheckingApproval(false);
-
-    if (res.success) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setSuccessMessage(res.message);
-      if (onClose) {
-        setTimeout(onClose, 1500);
-      }
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       setErrorMessage(res.message);
     }
   };
@@ -324,23 +302,14 @@ export function TrialExpiredModal({
                   value={gcashRef}
                   onChangeText={setGcashRef}
                 />
-                <TouchableOpacity
-                  style={[styles.submitRefBtn, submittingRef && styles.btnDisabled]}
-                  onPress={handleSubmitGcashRef}
-                  disabled={submittingRef}
-                  activeOpacity={0.8}
-                >
-                  {submittingRef ? (
-                    <ActivityIndicator size="small" color="#FFF" />
-                  ) : (
-                    <Text style={styles.submitRefBtnText}>I-submit</Text>
-                  )}
-                </TouchableOpacity>
               </View>
 
               {/* GCash Screenshot Attachment */}
               <View style={{ marginTop: 12 }}>
                 <Text style={styles.inputLabel}>GCash Screenshot o Resibo (Opsyonal):</Text>
+                <Text style={styles.optionalProofHint}>
+                  I-attach muna kung mayroon; opsyonal ang screenshot.
+                </Text>
                 {selectedImage ? (
                   <View style={styles.screenshotPreviewBox}>
                     <Image source={{ uri: selectedImage.uri }} style={styles.screenshotThumbnail} resizeMode="cover" />
@@ -366,24 +335,22 @@ export function TrialExpiredModal({
                   </TouchableOpacity>
                 )}
               </View>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.submitRefBtn, styles.submitProofBtn, submittingRef && styles.btnDisabled]}
+                onPress={handleSubmitGcashRef}
+                disabled={submittingRef}
+                activeOpacity={0.8}
+              >
+                {submittingRef ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Text style={styles.submitRefBtnText}>I-submit</Text>
+                )}
+              </TouchableOpacity>
             </View>
 
-            {/* Check Online Approval Button */}
-            <TouchableOpacity
-              style={styles.checkApprovalBtn}
-              onPress={handleCheckApproval}
-              disabled={checkingApproval}
-              activeOpacity={0.8}
-            >
-              {checkingApproval ? (
-                <ActivityIndicator size="small" color="#0369A1" />
-              ) : (
-                <View style={styles.btnRow}>
-                  <Ionicons name="refresh" size={16} color="#0369A1" />
-                  <Text style={styles.checkApprovalBtnText}>Suriin kung Na-approve Na</Text>
-                </View>
-              )}
-            </TouchableOpacity>
           </View>
 
           {/* Step 2: Enter PIN (Offline backup) */}
@@ -751,6 +718,11 @@ const styles = StyleSheet.create({
     color: '#374151',
     marginBottom: 6,
   },
+  optionalProofHint: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginBottom: 8,
+  },
   inputRow: {
     flexDirection: 'row',
     gap: 8,
@@ -772,6 +744,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  submitProofBtn: {
+    width: '100%',
+    minHeight: 48,
+    marginTop: 12,
   },
   submitRefBtnText: {
     color: '#FFFFFF',
@@ -815,26 +792,6 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 8,
     backgroundColor: '#FEE2E2',
-  },
-  checkApprovalBtn: {
-    marginTop: 12,
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
-    borderWidth: 1,
-    borderRadius: 10,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  checkApprovalBtnText: {
-    color: '#0369A1',
-    fontSize: 13,
-    fontWeight: '700',
   },
   pinInstructions: {
     fontSize: 13,

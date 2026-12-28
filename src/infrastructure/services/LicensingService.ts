@@ -3,6 +3,9 @@ import * as Device from 'expo-device';
 import { SqliteDatabase } from '../database/SqliteDatabase';
 import { appKeyValueStorage } from '../storage/KeyValueStorage';
 
+const PENDING_LIFETIME_ACCESS_KEY = 'licensing_pending_lifetime_access_expires_at_ms';
+const PENDING_LIFETIME_ACCESS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 export interface LicensingState {
   deviceId: string;
   isRegistered: boolean;
@@ -16,6 +19,8 @@ export interface LicensingState {
   trialDurationUnit: string;
   trialExpiresAtMs: number;
   isLicensed: boolean;
+  pendingLifetimeAccessExpiresAtMs: number | null;
+  hasTemporaryPaymentAccess: boolean;
   licensePin: string | null;
   lastObservedTimeMs: number;
   isTrialExpired: boolean;
@@ -187,7 +192,7 @@ function getCompletedSalesCount(): number {
   }
 }
 
-async function supabaseFetch(path: string, options: RequestInit = {}): Promise<Response> {
+export async function supabaseFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const headers = {
     'apikey': SUPABASE_ANON_KEY,
     'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
@@ -401,6 +406,20 @@ export class LicensingService {
     // Leeway of 10 minutes (600,000 ms) for legitimate minor NTP network adjustments.
     const isClockTampered = isRegistered && !isLicensed && now < lastObservedTimeMs - 600000;
     const updatedLastObserved = Math.max(lastObservedTimeMs, now);
+    const storedPendingLifetimeAccessExpiresAtMs =
+      appKeyValueStorage.getNumber(PENDING_LIFETIME_ACCESS_KEY, 0) ?? 0;
+    const pendingLifetimeAccessExpiresAtMs =
+      !isLicensed && storedPendingLifetimeAccessExpiresAtMs > 0
+        ? storedPendingLifetimeAccessExpiresAtMs
+        : null;
+    const hasTemporaryPaymentAccess =
+      pendingLifetimeAccessExpiresAtMs !== null &&
+      now < pendingLifetimeAccessExpiresAtMs &&
+      !isClockTampered;
+
+    if (isLicensed && storedPendingLifetimeAccessExpiresAtMs > 0) {
+      appKeyValueStorage.delete(PENDING_LIFETIME_ACCESS_KEY);
+    }
 
     if (db && isRegistered) {
       try {
@@ -448,6 +467,8 @@ export class LicensingService {
       trialDurationUnit,
       trialExpiresAtMs,
       isLicensed,
+      pendingLifetimeAccessExpiresAtMs,
+      hasTemporaryPaymentAccess,
       licensePin,
       lastObservedTimeMs: updatedLastObserved,
       isTrialExpired,
@@ -479,6 +500,10 @@ export class LicensingService {
     const completedSalesCount = getCompletedSalesCount();
     const isQuotaExceeded = !this.state.isLicensed && completedSalesCount >= MAX_TRIAL_SALES;
     const isTrialExpired = now >= this.state.trialExpiresAtMs || isClockTampered || isQuotaExceeded;
+    const hasTemporaryPaymentAccess =
+      this.state.pendingLifetimeAccessExpiresAtMs !== null &&
+      now < this.state.pendingLifetimeAccessExpiresAtMs &&
+      !isClockTampered;
 
     const msRemaining = Math.max(0, this.state.trialExpiresAtMs - now);
     const daysRemaining = Math.max(0, Math.ceil(msRemaining / (1000 * 60 * 60 * 24)));
@@ -502,6 +527,7 @@ export class LicensingService {
     this.state = Object.freeze({
       ...this.state,
       lastObservedTimeMs: updatedLastObserved,
+      hasTemporaryPaymentAccess,
       isTrialExpired,
       isClockTampered,
       isQuotaExceeded,
@@ -741,6 +767,7 @@ export class LicensingService {
 
     if (cleanPin === expected || cleanPin === MASTER_PIN) {
       // Valid PIN! Activate permanently
+      appKeyValueStorage.delete(PENDING_LIFETIME_ACCESS_KEY);
       const db = SqliteDatabase.getInstance().rawDb;
       if (db) {
         try {
@@ -756,6 +783,8 @@ export class LicensingService {
       this.state = Object.freeze({
         ...this.state,
         isLicensed: true,
+        pendingLifetimeAccessExpiresAtMs: null,
+        hasTemporaryPaymentAccess: false,
         licensePin: cleanPin,
         isTrialExpired: false,
         isClockTampered: false,
@@ -875,10 +904,34 @@ export class LicensingService {
           console.warn('Payment email notification dispatch warning:', notifyErr);
         });
 
+        const pendingLifetimeAccessExpiresAtMs =
+          this.state.pendingLifetimeAccessExpiresAtMs ??
+          Date.now() + PENDING_LIFETIME_ACCESS_WINDOW_MS;
+        const hasTemporaryPaymentAccess =
+          !this.state.isLicensed &&
+          !this.state.isClockTampered &&
+          Date.now() < pendingLifetimeAccessExpiresAtMs;
+        appKeyValueStorage.setNumber(
+          PENDING_LIFETIME_ACCESS_KEY,
+          pendingLifetimeAccessExpiresAtMs
+        );
+        this.state = Object.freeze({
+          ...this.state,
+          pendingLifetimeAccessExpiresAtMs,
+          hasTemporaryPaymentAccess,
+        });
+        this.notify();
+        const expiresLabel = new Date(pendingLifetimeAccessExpiresAtMs).toLocaleDateString('fil-PH', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        });
+
         return {
           success: true,
-          message:
-            'Matagumpay na naisumite ang iyong GCash Reference! Ibe-verify ito ng aming admin at kusa nang mag-a-activate ang iyong app kapag online.',
+          message: hasTemporaryPaymentAccess
+            ? `Naisumite ang bayad. Magagamit mo ang app habang sinusuri ito ng admin hanggang ${expiresLabel}.`
+            : 'Naisumite ang bayad. Hihintayin namin ang pag-apruba ng admin.',
         };
       }
 
@@ -949,9 +1002,18 @@ export class LicensingService {
       if (pendingRes.ok) {
         const pendingRows = await pendingRes.json();
         if (Array.isArray(pendingRows) && pendingRows.length > 0) {
+          const pendingExpiresLabel = this.state.pendingLifetimeAccessExpiresAtMs
+            ? new Date(this.state.pendingLifetimeAccessExpiresAtMs).toLocaleDateString('fil-PH', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })
+            : null;
           return {
             success: false,
-            message: 'Kasalukuyang sinusuri pa ng admin ang iyong GCash payment. Maghintay lamang sandali.',
+            message: this.state.hasTemporaryPaymentAccess && pendingExpiresLabel
+              ? `Sinusuri pa ng admin ang bayad mo. Magagamit mo ang app hanggang ${pendingExpiresLabel}.`
+              : 'Sinusuri pa ng admin ang bayad mo. Maghintay ng sagot bago magpatuloy.',
           };
         }
       }
@@ -1094,6 +1156,17 @@ export class LicensingService {
             const completedSalesCount = getCompletedSalesCount();
             const isQuotaExceeded = !isServerLicensed && completedSalesCount >= MAX_TRIAL_SALES;
             const isTrialExpired = !isServerLicensed && (now >= serverExpiresAtMs || isClockTampered || isQuotaExceeded);
+            const pendingLifetimeAccessExpiresAtMs = isServerLicensed
+              ? null
+              : this.state.pendingLifetimeAccessExpiresAtMs;
+            const hasTemporaryPaymentAccess =
+              pendingLifetimeAccessExpiresAtMs !== null &&
+              now < pendingLifetimeAccessExpiresAtMs &&
+              !isClockTampered;
+
+            if (isServerLicensed) {
+              appKeyValueStorage.delete(PENDING_LIFETIME_ACCESS_KEY);
+            }
 
             const msRemaining = Math.max(0, serverExpiresAtMs - now);
             const daysRemaining = Math.max(0, Math.ceil(msRemaining / (1000 * 60 * 60 * 24)));
@@ -1106,6 +1179,8 @@ export class LicensingService {
               ...this.state,
               trialExpiresAtMs: serverExpiresAtMs,
               isLicensed: isServerLicensed,
+              pendingLifetimeAccessExpiresAtMs,
+              hasTemporaryPaymentAccess,
               licensePin: restoredPin,
               isTrialExpired,
               isClockTampered,
@@ -1147,6 +1222,7 @@ export class LicensingService {
       }
     }
     appKeyValueStorage.delete('app_device_id');
+    appKeyValueStorage.delete(PENDING_LIFETIME_ACCESS_KEY);
     this.hydrateInitialState();
     this.notify();
   }
@@ -1154,6 +1230,7 @@ export class LicensingService {
   public isFeatureLocked(): boolean {
     if (!this.state.isRegistered) return true;
     if (this.state.isLicensed) return false;
+    if (this.state.hasTemporaryPaymentAccess) return false;
     return this.state.isTrialExpired || this.state.isClockTampered || this.state.isQuotaExceeded;
   }
 }

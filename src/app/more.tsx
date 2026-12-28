@@ -12,7 +12,6 @@ import {
 import { ScreenSafeAreaView } from '@/presentation/components/ScreenSafeAreaView';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as WebBrowser from 'expo-web-browser';
 import * as Haptics from 'expo-haptics';
 import { useTindahanStore } from '@/presentation/hooks/useTindahanStore';
 import { getTranslations } from '@/presentation/localization/i18n';
@@ -23,6 +22,7 @@ import {
 } from '@/presentation/components/ConfirmationModal';
 import { GcashQrModal } from '@/presentation/components/GcashQrModal';
 import { PrivacyPolicyModal } from '@/presentation/components/PrivacyPolicyModal';
+import { FeedbackModal } from '@/presentation/components/FeedbackModal';
 import { AppUpdateMenuItem } from '@/presentation/components/AppUpdatePrompt';
 
 interface ConfirmationState {
@@ -51,42 +51,14 @@ export default function MenuProfileScreen() {
   >('NONE');
   const [showGcashQrModal, setShowGcashQrModal] = useState(false);
   const [showPrivacyPolicyModal, setShowPrivacyPolicyModal] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackFormKey, setFeedbackFormKey] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmationState | null>(null);
 
-  const handleOpenFeedback = async () => {
-    const feedbackUrl = 'https://tindahanhelper.wuaze.com/feedback.php';
-    setConfirmDialog({
-      type: 'info',
-      title: '💬 Mag-iwan ng Feedback & Mungkahi',
-      message:
-        'Kailangan ng aktibong internet connection (Wi-Fi o Mobile Data) para ma-access ang online feedback page ng Tindahan Helper.\n\nNais mo bang buksan ang browser?',
-      confirmText: 'Magpatuloy',
-      cancelText: 'Kanselahin',
-      onConfirm: async () => {
-        setConfirmDialog(null);
-        try {
-          await WebBrowser.openBrowserAsync(feedbackUrl, {
-            presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-            toolbarColor: '#0F172A',
-          });
-        } catch {
-          try {
-            await Linking.openURL(feedbackUrl);
-          } catch {
-            setConfirmDialog({
-              type: 'warning',
-              title: 'Hindi Mabuksan ang Browser',
-              message:
-                'Pakibisita ang https://tindahanhelper.wuaze.com/feedback.php sa iyong phone browser.',
-              confirmText: 'Naintindihan',
-              cancelText: null,
-              onConfirm: () => setConfirmDialog(null),
-            });
-          }
-        }
-      },
-    });
+  const handleOpenFeedback = () => {
+    setFeedbackFormKey((key) => key + 1);
+    setShowFeedbackModal(true);
   };
 
   return (
@@ -263,6 +235,26 @@ export default function MenuProfileScreen() {
             </View>
           ) : null}
 
+          {/* Feedback at Mungkahi */}
+          <Pressable
+            style={styles.menuRow}
+            onPress={handleOpenFeedback}
+          >
+            <View style={styles.menuLeft}>
+              <Ionicons name="chatbubbles-outline" size={22} color="#0D7A52" />
+              <View>
+                <Text style={styles.menuLabel}>Feedback at Mungkahi</Text>
+                <Text style={styles.menuSubLabel}>Ibahagi ang iyong puna o ideya</Text>
+              </View>
+            </View>
+            <View style={styles.menuRightGroup}>
+              <View style={styles.onlineBadge}>
+                <Text style={styles.onlineBadgeText}>Online</Text>
+              </View>
+              <Text style={styles.menuChevron}>›</Text>
+            </View>
+          </Pressable>
+
           {/* 9. Help & Support */}
           <Pressable
             style={styles.menuRow}
@@ -304,26 +296,6 @@ export default function MenuProfileScreen() {
               </View>
             </View>
             <Text style={styles.menuChevron}>›</Text>
-          </Pressable>
-
-          {/* 8. Feedback & Suggestions (Task 10) */}
-          <Pressable
-            style={styles.menuRow}
-            onPress={handleOpenFeedback}
-          >
-            <View style={styles.menuLeft}>
-              <Ionicons name="chatbubbles-outline" size={22} color="#0D7A52" />
-              <View>
-                <Text style={styles.menuLabel}>Feedback &amp; Mga Mungkahi</Text>
-                <Text style={styles.menuSubLabel}>Ibahagi ang iyong mga kahilingan online</Text>
-              </View>
-            </View>
-            <View style={styles.menuRightGroup}>
-              <View style={styles.onlineBadge}>
-                <Text style={styles.onlineBadgeText}>Online</Text>
-              </View>
-              <Text style={styles.menuChevron}>›</Text>
-            </View>
           </Pressable>
 
           {/* 9. Developer / Creator Contact Section (Task 11) */}
@@ -456,6 +428,11 @@ export default function MenuProfileScreen() {
       <PrivacyPolicyModal
         visible={showPrivacyPolicyModal}
         onClose={() => setShowPrivacyPolicyModal(false)}
+      />
+      <FeedbackModal
+        key={feedbackFormKey}
+        visible={showFeedbackModal}
+        onClose={() => setShowFeedbackModal(false)}
       />
 
     </ScreenSafeAreaView>

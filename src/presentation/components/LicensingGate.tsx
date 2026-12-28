@@ -20,7 +20,14 @@ interface LicensingGateProps {
 }
 
 export function LicensingGate({ children }: LicensingGateProps) {
-  const { isRegistered, isTrialExpired, isLicensed, updateClockCheck, syncTrialStatusWithServer } = useLicensing();
+  const {
+    isRegistered,
+    isTrialExpired,
+    isLicensed,
+    hasTemporaryPaymentAccess,
+    updateClockCheck,
+    syncTrialStatusWithServer,
+  } = useLicensing();
   const [manualUpgradeVisible, setManualUpgradeVisible] = useState(false);
 
   useEffect(() => {
@@ -36,7 +43,7 @@ export function LicensingGate({ children }: LicensingGateProps) {
 
     // Real-time ticking interval for live second/minute countdown and instant expiry lock
     const interval = setInterval(() => {
-      if (isRegistered && !isLicensed && !isTrialExpired) {
+      if (isRegistered && !isLicensed && (!isTrialExpired || hasTemporaryPaymentAccess)) {
         updateClockCheck();
       }
     }, 1000);
@@ -53,13 +60,20 @@ export function LicensingGate({ children }: LicensingGateProps) {
       clearInterval(interval);
       clearInterval(syncInterval);
     };
-  }, [updateClockCheck, syncTrialStatusWithServer, isRegistered, isLicensed, isTrialExpired]);
+  }, [
+    updateClockCheck,
+    syncTrialStatusWithServer,
+    isRegistered,
+    isLicensed,
+    isTrialExpired,
+    hasTemporaryPaymentAccess,
+  ]);
 
   const openUpgradeModal = () => {
     setManualUpgradeVisible(true);
   };
 
-  const showLockModal = !isLicensed && isTrialExpired;
+  const showLockModal = !isLicensed && isTrialExpired && !hasTemporaryPaymentAccess;
   const showManualModal = manualUpgradeVisible;
 
   return (
